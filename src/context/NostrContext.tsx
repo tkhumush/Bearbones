@@ -1,10 +1,11 @@
 import { createContext, useContext, useReducer, useCallback, useRef, type ReactNode } from 'react';
-import type { NostrEvent, NostrFilter, ConnectionStatus, LogEntry, Subscription } from '../types/nostr';
+import type { NostrEvent, NostrFilter, ConnectionStatus, LogEntry, Subscription, ProfileMetadata } from '../types/nostr';
 import {
   connectToRelay,
   subscribe as relaySubscribe,
   closeSubscription,
   disconnectRelay,
+  fetchOneShot,
   type RelayCallbacks,
 } from '../services/relayService';
 
@@ -93,6 +94,7 @@ interface NostrContextValue {
   cancelSubscription: (subscriptionId: string) => void;
   clearEvents: () => void;
   clearLog: () => void;
+  fetchProfile: (pubkey: string) => Promise<ProfileMetadata | null>;
 }
 
 const NostrContext = createContext<NostrContextValue | null>(null);
@@ -100,6 +102,7 @@ const NostrContext = createContext<NostrContextValue | null>(null);
 export function NostrProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const wsRefs = useRef<Map<string, WebSocket>>(new Map());
+  const profileCache = useRef<Map<string, ProfileMetadata>>(new Map());
 
   const callbacks: RelayCallbacks = {
     onEvent: (_, event) => dispatch({ type: 'ADD_EVENT', event }),
@@ -107,7 +110,7 @@ export function NostrProvider({ children }: { children: ReactNode }) {
       dispatch({
         type: 'ADD_LOG',
         entry: {
-          id: `eose_${Date.now()}`,
+          id: `eose_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
           timestamp: Date.now(),
           direction: 'received',
           relayUrl: '',
@@ -119,7 +122,7 @@ export function NostrProvider({ children }: { children: ReactNode }) {
       dispatch({
         type: 'ADD_LOG',
         entry: {
-          id: `notice_${Date.now()}`,
+          id: `notice_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
           timestamp: Date.now(),
           direction: 'received',
           relayUrl: '',
@@ -175,7 +178,6 @@ export function NostrProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const cancelSubscription = useCallback((subscriptionId: string) => {
-    // Find which relay this subscription belongs to
     for (const [url, ws] of wsRefs.current) {
       if (ws.readyState === WebSocket.OPEN) {
         closeSubscription(ws, subscriptionId, url, (entry) => dispatch({ type: 'ADD_LOG', entry }));
@@ -186,6 +188,29 @@ export function NostrProvider({ children }: { children: ReactNode }) {
 
   const clearEvents = useCallback(() => dispatch({ type: 'CLEAR_EVENTS' }), []);
   const clearLog = useCallback(() => dispatch({ type: 'CLEAR_LOG' }), []);
+
+  const fetchProfile = useCallback(async (pubkey: string): Promise<ProfileMetadata | null> => {
+    // Check cache first
+    const cached = profileCache.current.get(pubkey);
+    if (cached) return cached;
+
+    // Find a connected relay
+    for (const [, ws] of wsRefs.current) {
+      if (ws.readyState === WebSocket.OPEN) {
+        const events = await fetchOneShot(ws, [{ kinds: [0], authors: [pubkey], limit: 1 }]);
+        if (events.length > 0) {
+          try {
+            const meta = JSON.parse(events[0].content) as ProfileMetadata;
+            profileCache.current.set(pubkey, meta);
+            return meta;
+          } catch {
+            return null;
+          }
+        }
+      }
+    }
+    return null;
+  }, []);
 
   return (
     <NostrContext.Provider
@@ -200,6 +225,7 @@ export function NostrProvider({ children }: { children: ReactNode }) {
         cancelSubscription,
         clearEvents,
         clearLog,
+        fetchProfile,
       }}
     >
       {children}

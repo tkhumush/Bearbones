@@ -59,3 +59,13 @@ export interface Subscription {
   filters: NostrFilter[];
   active: boolean;
 }
+
+export interface ProfileMetadata {
+  name?: string;
+  display_name?: string;
+  picture?: string;
+  about?: string;
+  banner?: string;
+  nip05?: string;
+  lud16?: string;
+}

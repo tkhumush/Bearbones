@@ -1,62 +1,38 @@
-import styled from 'styled-components';
-import { Panel } from '../layout/Panel';
-import { fieldDescriptions } from '../../styles/theme';
+import { fieldDescriptions, fieldColors } from '../../styles/theme';
+import { useTheme } from '../../context/ThemeContext';
 
-const LegendList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`;
-
-const LegendItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
-const ColorSwatch = styled.div<{ $color: string }>`
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  background: ${({ $color }) => $color};
-  box-shadow: 0 0 4px ${({ $color }) => $color}60;
-  flex-shrink: 0;
-`;
-
-const FieldName = styled.span`
-  font-family: ${({ theme }) => theme.fonts.mono};
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.textPrimary};
-  min-width: 80px;
-`;
-
-const FieldDesc = styled.span`
-  font-size: 12px;
-  color: ${({ theme }) => theme.colors.textDim};
-`;
-
-const legendItems: { field: string; color: string }[] = [
-  { field: 'id', color: '#00ffff' },
-  { field: 'pubkey', color: '#ff00ff' },
-  { field: 'created_at', color: '#ffd700' },
-  { field: 'kind', color: '#39ff14' },
-  { field: 'tags', color: '#ff6b35' },
-  { field: 'content', color: '#ffffff' },
-  { field: 'sig', color: '#888888' },
-];
+const legendFields = ['id', 'pubkey', 'created_at', 'kind', 'tags', 'content', 'sig'];
 
 export function ColorLegend() {
+  const { dark } = useTheme();
+
   return (
-    <Panel title="NIP-01 Event Fields">
-      <LegendList>
-        {legendItems.map(({ field, color }) => (
-          <LegendItem key={field}>
-            <ColorSwatch $color={color} />
-            <FieldName>{field}</FieldName>
-            <FieldDesc>{fieldDescriptions[field]}</FieldDesc>
-          </LegendItem>
-        ))}
-      </LegendList>
-    </Panel>
+    <div className="p-4">
+      <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
+        NIP-01 Event Fields
+      </h3>
+      <div className="space-y-2">
+        {legendFields.map(field => {
+          const c = fieldColors[field];
+          const color = c ? (dark ? c.dark : c.light) : '#888';
+          return (
+            <div key={field} className="flex items-start gap-2.5">
+              <span
+                className="mt-1 w-3 h-3 rounded-sm shrink-0"
+                style={{ backgroundColor: color }}
+              />
+              <div className="min-w-0">
+                <span className="text-sm font-mono font-medium text-gray-800 dark:text-gray-200">
+                  {field}
+                </span>
+                <p className="text-xs text-gray-500 dark:text-gray-400 leading-snug">
+                  {fieldDescriptions[field]}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
