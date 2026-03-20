@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@import "preline/variants.css";
+
+@source "../node_modules/preline/dist/*.js";
+
+@plugin "@tailwindcss/forms";
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-json-id: #0ea5e9;
+  --color-json-pubkey: #8b5cf6;
+  --color-json-created-at: #f59e0b;
+  --color-json-kind: #10b981;
+  --color-json-tags: #f97316;
+  --color-json-content: #374151;
+  --color-json-sig: #9ca3af;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

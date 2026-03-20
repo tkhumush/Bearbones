@@ -112,3 +112,55 @@ export function closeSubscription(
 export function disconnectRelay(ws: WebSocket): void {
   ws.close();
 }
+
+/**
+ * One-shot fetch: sends a REQ, collects events until EOSE, then auto-closes.
+ * Uses addEventListener so it doesn't interfere with the main onmessage handler.
+ */
+export function fetchOneShot(
+  ws: WebSocket,
+  filters: NostrFilter[],
+  timeout = 5000,
+): Promise<NostrEvent[]> {
+  return new Promise((resolve) => {
+    if (ws.readyState !== WebSocket.OPEN) {
+      resolve([]);
+      return;
+    }
+
+    const subId = generateSubId();
+    const events: NostrEvent[] = [];
+    let resolved = false;
+
+    const cleanup = () => {
+      if (resolved) return;
+      resolved = true;
+      ws.removeEventListener('message', onMessage);
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(['CLOSE', subId]));
+      }
+    };
+
+    const onMessage = (msgEvent: MessageEvent) => {
+      try {
+        const parsed = JSON.parse(msgEvent.data as string);
+        if (parsed[0] === 'EVENT' && parsed[1] === subId) {
+          events.push(parsed[2] as NostrEvent);
+        } else if (parsed[0] === 'EOSE' && parsed[1] === subId) {
+          cleanup();
+          resolve(events);
+        }
+      } catch {
+        // ignore parse errors from other messages
+      }
+    };
+
+    ws.addEventListener('message', onMessage);
+    ws.send(JSON.stringify(['REQ', subId, ...filters]));
+
+    setTimeout(() => {
+      cleanup();
+      resolve(events);
+    }, timeout);
+  });
+}

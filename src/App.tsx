@@ -1,13 +1,10 @@
-import { ThemeProvider } from 'styled-components';
-import { theme } from './styles/theme';
-import { GlobalStyles } from './styles/GlobalStyles';
 import { NostrProvider } from './context/NostrContext';
 import { Dashboard } from './components/layout/Dashboard';
+import { ThemeProvider } from './context/ThemeContext';
 
 export default function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <GlobalStyles />
+    <ThemeProvider>
       <NostrProvider>
         <Dashboard />
       </NostrProvider>
